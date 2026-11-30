@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Detektif Karakter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap">
+<style>
+/* Layout: buku catatan guru. Tab di atas; jurnal observasi = pilih siswa, pilih kasus, catat; rekap dan rapor berbasis catatan guru. */
+:root {
+  --bg: #edf1f5;
+  --surface: #ffffff;
+  --ink: #16233b;
+  --muted: #55657d;
+  --line: #d3dbe5;
+  --accent: #1f5fbf;
+  --accent-ink: #ffffff;
+  --c1: #1b7a69;
+  --c2: #3b5ec2;
+  --c3: #a85d17;
+  --c4: #85459f;
+  --c5: #bd3a58;
+  --c6: #0f7a8a;
+  --ok: #1b7a69;
+  --warn: #a85d17;
+  --font-display: "Fredoka", "Trebuchet MS", system-ui, sans-serif;
+  --font-body: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1726; --surface: #172238; --ink: #e8eef7; --muted: #9aa8bd; --line: #2a3852;
+    --accent: #7aa8ff; --accent-ink: #0f1726;
+    --c1: #4fc3ad; --c2: #8ea9ff; --c3: #e3a66b; --c4: #c99cec; --c5: #f088a3; --c6: #5fc6d6; --ok: #4fc3ad; --warn: #e3a66b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1726; --surface: #172238; --ink: #e8eef7; --muted: #9aa8bd; --line: #2a3852;
+  --accent: #7aa8ff; --accent-ink: #0f1726;
+  --c1: #4fc3ad; --c2: #8ea9ff; --c3: #e3a66b; --c4: #c99cec; --c5: #f088a3; --c6: #5fc6d6; --ok: #4fc3ad; --warn: #e3a66b;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.5;
+  padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 920px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; margin: 0; text-wrap: balance; line-height: 1.2; }
+p { margin: 0; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1 1 260px; }
+.brand svg { flex: none; }
+.brand h1 { font-size: 1.6rem; }
+.brand small { display: block; color: var(--muted); font-size: .85rem; font-weight: 600; }
+.demo-note { font-size: .8rem; color: var(--muted); border: 1px dashed var(--line); border-radius: 8px; padding: 6px 10px; }
+
+.who { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.who .label { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 700; margin-right: 4px; }
+.chip { border: 1.5px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 14px; font-weight: 700; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+.tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--line); overflow-x: auto; }
+.tab { background: none; border: 0; padding: 10px 16px; font-weight: 700; color: var(--muted); border-bottom: 3px solid transparent; margin-bottom: -2px; white-space: nowrap; }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+
+.cases { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.case { text-align: left; background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.case[aria-pressed="true"] { border-color: var(--k); box-shadow: 0 0 0 2px var(--k); }
+.case .row { display: flex; align-items: center; gap: 8px; }
+.case b { font-family: var(--font-display); font-weight: 600; font-size: 1.05rem; }
+.case small { color: var(--muted); font-size: .8rem; font-weight: 600; }
+.mono { width: 34px; height: 34px; flex: none; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-display); font-weight: 600; background: color-mix(in srgb, var(--k) 16%, var(--surface)); color: var(--k); border: 2px solid var(--k); }
+.mono.open { background: var(--k); color: var(--surface); }
+.dots { display: inline-flex; gap: 5px; }
+.dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--k); background: transparent; }
+.dot.on { background: var(--k); }
+
+.panel { background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 16px; border-top: 5px solid var(--k, var(--accent)); }
+.panel .mission { font-size: 1.05rem; max-width: 62ch; }
+.eyebrow { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.block { border-top: 1px solid var(--line); padding-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+.block h3 { font-size: 1rem; }
+textarea { width: 100%; font: inherit; color: var(--ink); background: var(--bg); border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 12px; min-height: 84px; resize: vertical; }
+.seg { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.lvl { text-align: left; border: 1.5px solid var(--line); background: var(--bg); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
+.lvl b { font-size: .9rem; }
+.lvl[aria-pressed="true"] { border-color: var(--k); background: color-mix(in srgb, var(--k) 14%, var(--bg)); box-shadow: 0 0 0 1.5px var(--k); }
+.quick { display: flex; gap: 6px; flex-wrap: wrap; }
+.q { border: 1.5px dashed var(--line); background: none; border-radius: 999px; padding: 4px 12px; font-size: .85rem; font-weight: 600; color: var(--muted); }
+.q:hover { border-color: var(--k); color: var(--ink); }
+.btn { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 10px; padding: 10px 18px; font-weight: 700; align-self: flex-start; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.hint { color: var(--muted); font-size: .9rem; max-width: 62ch; }
+.unlock { border-radius: 12px; padding: 12px 14px; font-weight: 700; background: color-mix(in srgb, var(--k) 14%, var(--surface)); border: 1.5px solid var(--k); max-width: 62ch; }
+
+.entries { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.entry { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 12px; align-items: start; background: color-mix(in srgb, var(--k) 8%, var(--surface)); border-radius: 10px; padding: 10px 12px; }
+.entry .when { font-size: .8rem; color: var(--muted); font-weight: 700; white-space: nowrap; }
+.entry .txt { min-width: 0; overflow-wrap: anywhere; }
+.entry .sub { grid-column: 2; display: flex; gap: 8px; align-items: center; font-size: .8rem; color: var(--muted); font-weight: 700; }
+.link { background: none; border: 0; padding: 0; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; color: var(--muted); font-size: .8rem; }
+.link.name { color: var(--ink); font-size: 1rem; }
+
+.profile { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+@media (min-width: 760px) { .profile { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
+.card { background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.radar { width: 100%; height: auto; max-width: 360px; align-self: center; }
+.radar text { font-family: var(--font-body); font-weight: 700; font-size: 12.5px; fill: var(--ink); }
+.badges { display: flex; gap: 10px; flex-wrap: wrap; }
+.badge { display: flex; align-items: center; gap: 8px; border-radius: 999px; padding: 4px 12px 4px 4px; border: 1.5px solid var(--line); font-weight: 700; font-size: .9rem; color: var(--muted); }
+.badge.on { border-color: var(--k); color: var(--ink); background: color-mix(in srgb, var(--k) 12%, var(--surface)); }
+.rapor { max-width: 62ch; }
+.rapor p + p { margin-top: 10px; }
+.row-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+.tablebox { overflow-x: auto; border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; min-width: 760px; }
+th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; vertical-align: middle; }
+th { font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+tr:last-child td { border-bottom: 0; }
+.cell { display: flex; flex-direction: column; gap: 3px; }
+.cell small { color: var(--muted); font-weight: 700; font-size: .75rem; }
+.empty { color: var(--warn); font-weight: 700; font-size: .8rem; }
+.bar { height: 10px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--accent); }
+@media (prefers-reduced-motion: no-preference) { .bar > i { transition: width .4s ease; } }
+select { font: inherit; color: var(--ink); background: var(--surface); border: 1.5px solid var(--line); border-radius: 999px; padding: 6px 14px; font-weight: 700; min-width: 0; max-width: 100%; }
+.who .hint { margin-left: 4px; }
+.rubs { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+.rubcard { border-top: 5px solid var(--k); }
+.rublist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.rublist li { display: flex; flex-direction: column; gap: 2px; }
+.rublist li span { color: var(--muted); }
+[hidden] { display: none !important; }
+input[type=text] { width: 100%; font: inherit; color: var(--ink); background: var(--bg); border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.pill { display: inline-block; font-size: .78rem; font-weight: 700; border: 1.5px solid var(--warn); background: color-mix(in srgb, var(--warn) 14%, var(--surface)); border-radius: 999px; padding: 2px 12px; align-self: flex-start; }
+.opts { display: flex; flex-direction: column; gap: 8px; }
+.opt { text-align: left; width: 100%; background: var(--bg); border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.opt:disabled { cursor: default; color: var(--ink); }
+.opt.good { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, var(--bg)); }
+.opt.bad { border-color: var(--c5); background: color-mix(in srgb, var(--c5) 12%, var(--bg)); }
+.opt.dim { opacity: .65; }
+.fb { border-radius: 12px; padding: 12px 14px; border: 1.5px solid var(--line); background: var(--bg); max-width: 62ch; }
+.fb.good { border-color: var(--ok); }
+.fb.bad { border-color: var(--c5); }
+.bigscore { font-family: var(--font-display); font-size: 3.4rem; line-height: 1; font-weight: 600; }
+.review { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.review li { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 4px; }
+.adj { display: flex; gap: 8px; align-items: center; font-weight: 700; }
+.adj input { width: 18px; height: 18px; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.plain { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.kv { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+@media (min-width: 640px) { .kv { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.kv > div { background: var(--bg); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.kv b { font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true">
+        <circle cx="19" cy="19" r="13" fill="none" stroke="var(--ink)" stroke-width="4"/>
+        <path d="M13 19.5l4 4 8-9" fill="none" stroke="var(--c1)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M29 29l12 12" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <h1>Detektif Karakter</h1>
+        <small>Ruang belajar dan praktik penilaian sikap inklusif untuk calon guru SD</small>
+      </div>
+    </div>
+    <p class="demo-note">Data hanya tersimpan di halaman ini dan akan kembali ke awal saat dibuka ulang.</p>
+  </header>
+
+  <div class="who" id="who" role="group" aria-label="Pilih siswa"></div>
+
+  <div class="tabs" role="tablist" aria-label="Menu">
+    <button class="tab" role="tab" id="tab-belajar" data-tab="belajar">Belajar &amp; Kuis</button>
+    <button class="tab" role="tab" id="tab-inklusi" data-tab="inklusi">Inklusi (ABK)</button>
+    <button class="tab" role="tab" id="tab-jurnal" data-tab="jurnal">Jurnal Observasi</button>
+    <button class="tab" role="tab" id="tab-profil" data-tab="profil">Profil Siswa</button>
+    <button class="tab" role="tab" id="tab-kelas" data-tab="kelas">Rekap Kelas</button>
+    <button class="tab" role="tab" id="tab-rubrik" data-tab="rubrik">Bank Rubrik</button>
+  </div>
+
+  <main id="view"></main>
+</div>
+
+<script>
+(function () {
+  var IND = [
+    { id: 'jujur', n: 'Jujur', k: '--c1', s: 'J', misi: 'Pancing dan amati: ada kesempatan siswa mengakui kesalahan kecil, mengembalikan barang teman, atau melapor apa adanya tanpa diminta.',
+      q: ['Mengembalikan barang teman yang tertinggal', 'Mengakui kesalahan tanpa ditanya', 'Melapor menemukan barang di kelas'] },
+    { id: 'disiplin', n: 'Disiplin', k: '--c2', s: 'D', misi: 'Amati ketepatan waktu masuk, jadwal piket, dan penyelesaian tugas tanpa perlu diingatkan.',
+      q: ['Piket selesai sebelum bel masuk', 'Mengumpulkan tugas tepat waktu', 'Taat aturan kelas tanpa diingatkan'] },
+    { id: 'tanggung', n: 'Tanggung Jawab', k: '--c3', s: 'T', misi: 'Amati siswa saat diberi tugas kelompok atau peran di kelas, dan apakah ia menuntaskannya.',
+      q: ['Merapikan alat kelompok setelah selesai', 'Menyelesaikan peran dalam kelompok', 'Mengakui dan memperbaiki kelalaiannya'] },
+    { id: 'santun', n: 'Santun', k: '--c4', s: 'S', misi: 'Amati tutur kata dan perilaku saat berinteraksi dengan guru, teman, dan warga sekolah.',
+      q: ['Mengucapkan terima kasih dan tolong', 'Menyapa guru dengan ramah', 'Mendengarkan teman yang berbicara'] },
+    { id: 'peduli', n: 'Peduli', k: '--c5', s: 'P', misi: 'Amati kepedulian siswa kepada teman yang kesulitan, apakah ia menawarkan bantuan tanpa diminta.',
+      q: ['Membantu teman tanpa diminta', 'Menemani teman yang sakit atau sedih', 'Berbagi alat tulis dengan teman'] },
+    { id: 'inklusif', n: 'Inklusif', k: '--c6', s: 'I', misi: 'Amati bagaimana siswa menerima, mengajak, dan bekerja sama dengan teman yang berbeda, termasuk teman berkebutuhan khusus.',
+      q: ['Mengajak teman berkebutuhan khusus bergabung dalam kelompok', 'Menyesuaikan cara bermain agar semua teman bisa ikut', 'Menegur teman yang mengejek perbedaan'] }
+  ];
+  var LV = [
+    { n: 1, t: 'Perlu Bimbingan', d: 'Belum tampak, perlu diarahkan' },
+    { n: 2, t: 'Mulai Terlihat', d: 'Muncul sesekali' },
+    { n: 3, t: 'Berkembang', d: 'Sering dan mulai konsisten' },
+    { n: 4, t: 'Membudaya', d: 'Konsisten tanpa diingatkan' }
+  ];
+  var RUB = {
+    jujur: ['Menyembunyikan kesalahan, berbohong saat ditanya, atau mengambil barang tanpa izin.', 'Berkata apa adanya setelah diingatkan atau ditanya guru.', 'Mengaku salah dan mengembalikan barang temuan tanpa diingatkan, tetapi belum selalu.', 'Selalu berkata dan bertindak apa adanya, termasuk saat tidak ada yang mengawasi.'],
+    disiplin: ['Sering terlambat atau melanggar aturan kelas, perlu diingatkan berulang kali.', 'Menaati aturan dan jadwal setelah diingatkan.', 'Menaati aturan dan menyelesaikan tugas tepat waktu pada sebagian besar kesempatan.', 'Konsisten tepat waktu dan taat aturan tanpa diingatkan, serta mengajak teman.'],
+    tanggung: ['Mengabaikan tugas atau perannya, atau menyalahkan orang lain.', 'Mengerjakan tugas atau perannya setelah diingatkan.', 'Menyelesaikan tugas dan perannya dengan baik, dan mengakui kelalaiannya.', 'Menuntaskan tugas dan peran tanpa diingatkan, dan memperbaiki bila ada kekeliruan.'],
+    santun: ['Berbicara kasar, memotong pembicaraan, atau tidak menghormati guru dan teman.', 'Bertutur dan bersikap sopan setelah diingatkan.', 'Mengucapkan salam, tolong, maaf, dan terima kasih pada sebagian besar situasi.', 'Konsisten santun kepada semua orang dan menjadi contoh bagi teman.'],
+    peduli: ['Tidak menanggapi teman yang membutuhkan bantuan.', 'Membantu teman setelah diminta.', 'Menawarkan bantuan kepada teman pada beberapa kesempatan tanpa diminta.', 'Konsisten memperhatikan dan membantu teman serta lingkungan tanpa diminta.'],
+    inklusif: ['Menghindari, mengejek, atau mengucilkan teman yang berbeda.', 'Menerima kehadiran teman yang berbeda setelah diarahkan guru.', 'Mau bekerja sama dan membantu teman sesuai kebutuhannya pada banyak kesempatan.', 'Konsisten mengajak dan menghargai semua teman, serta menegur sikap yang mengucilkan.']
+  };
+  var SISWA = ['Stevani', 'Adhwa', 'Desni', 'Aulia', 'Miftakhul', 'Chandra', 'Yuranita', 'Hilda', 'Gracesia', 'Annisah', 'Swita', 'Ibnu', 'Sara', 'Frischa', 'Fauziah', 'Salwa', 'Putri', 'Sri Neza', 'Mutiara', 'Sonya', 'Tania', 'Artha', 'Chelsea', 'Nethania', 'Jessica', 'Vinensia', 'Monica', 'Ichizuni', 'Meribeth', 'Plisya', 'Jinur', 'Zefanya', 'Riska'];
+
+  function tgl(off) { var d = new Date(); d.setDate(d.getDate() - off); return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }); }
+  var D = SISWA.map(function () { var o = {}; IND.forEach(function (i) { o[i.id] = []; }); return o; });
+  function add(si, ind, off, l, x) { D[si][ind].push({ t: tgl(off), l: l, x: x }); }
+
+  var ADJ = SISWA.map(function () { return false; });
+  var MATERI = [
+    ['Apa itu penilaian sikap?', 'Proses mengumpulkan bukti perilaku siswa dari waktu ke waktu untuk menggambarkan perkembangan sikapnya, bukan sekadar memberi label baik atau buruk.'],
+    ['Empat teknik penilaian', 'Observasi oleh guru, penilaian diri, penilaian antarteman, dan jurnal catatan perilaku. Observasi dan jurnal dilakukan guru dan menjadi sumber bukti yang paling langsung.'],
+    ['Catatan yang objektif', 'Tulis apa yang terlihat, kapan, dan dalam situasi apa. Hindari label seperti "nakal" atau "baik" tanpa bukti perilaku.'],
+    ['Rubrik empat tingkat', 'Perlu Bimbingan, Mulai Terlihat, Berkembang, dan Membudaya. Tingkat sikap disimpulkan dari beberapa catatan, bukan dari satu kejadian.'],
+    ['Penilaian yang inklusif', 'Tujuan sikap sama untuk semua siswa, tetapi bentuk perilaku yang dinilai boleh disesuaikan bagi siswa berkebutuhan khusus. Lihat tab Inklusi (ABK).']
+  ];
+  var QZ = [
+    { q: 'Empat teknik penilaian sikap yang umum dipakai di sekolah dasar adalah...', o: ['Tes pilihan ganda, esai, lisan, dan unjuk kerja', 'Observasi, penilaian diri, penilaian antarteman, dan jurnal', 'Portofolio, proyek, produk, dan tes tulis', 'Ujian tengah semester, ujian akhir, kuis, dan remedial'], a: 1, e: 'Sikap tampak dari perilaku, sehingga dinilai lewat observasi guru, penilaian diri, penilaian antarteman, dan jurnal catatan perilaku.' },
+    { q: 'Manakah catatan jurnal yang paling baik?', o: ['Dika anak yang jujur.', 'Dika sering nakal di kelas.', 'Saat istirahat, Dika mengembalikan pensil temannya yang jatuh tanpa diminta.', 'Dika tampak baik hari ini.'], a: 2, e: 'Catatan yang baik menuliskan perilaku yang terlihat (apa, kapan, dalam situasi apa), bukan kesimpulan atau label tentang sifat anak.' },
+    { q: 'Mengapa penilaian sikap tidak cukup dari satu kali pengamatan?', o: ['Karena satu kali pengamatan terlalu mahal', 'Karena siswa pasti berpura-pura saat diamati', 'Karena rapor mewajibkan minimal sepuluh catatan', 'Karena sikap tampak dari perilaku yang berulang dan konsisten dalam berbagai situasi'], a: 3, e: 'Sikap bukan peristiwa sesaat. Guru perlu beberapa catatan di waktu dan situasi berbeda untuk melihat pola.' },
+    { q: 'Seorang siswa dinilai tingkat 4 (Membudaya) pada sikap disiplin. Bukti yang paling tepat adalah...', o: ['Siswa tepat waktu dan taat aturan tanpa diingatkan selama beberapa minggu', 'Siswa tepat waktu pada hari ini', 'Siswa pintar berhitung', 'Siswa disukai banyak teman'], a: 0, e: 'Tingkat Membudaya berarti sikap muncul konsisten tanpa diingatkan, sehingga butuh bukti yang berulang.' },
+    { q: 'Apa yang paling sering membuat penilaian sikap menjadi subjektif?', o: ['Guru memakai rubrik tertulis', 'Guru mencatat tanggal pengamatan', 'Guru menilai berdasarkan kesan umum atau kedekatan tanpa bukti perilaku', 'Guru mengamati beberapa situasi'], a: 2, e: 'Tanpa bukti perilaku, nilai mudah dipengaruhi kesan dan kedekatan. Rubrik dan catatan membantu mengurangi bias.' },
+    { q: 'Pada rubrik empat tingkat, "Mulai Terlihat" berarti sikap tersebut...', o: ['sudah konsisten tanpa diingatkan', 'muncul sesekali dan masih perlu diarahkan', 'belum pernah tampak', 'selalu muncul di semua situasi'], a: 1, e: 'Mulai Terlihat adalah tingkat 2: sikap muncul sesekali dan masih perlu diarahkan.' },
+    { q: 'Draf deskripsi rapor yang dibuat otomatis oleh aplikasi sebaiknya...', o: ['langsung dicetak tanpa dibaca', 'menggantikan pengamatan guru', 'dihapus karena tidak berguna', 'disunting guru dengan pertimbangan profesionalnya sebelum dipakai'], a: 3, e: 'Aplikasi hanya membantu menyusun draf. Keputusan akhir tetap pada pertimbangan profesional guru.' },
+    { q: 'Seorang siswa berkebutuhan khusus sulit berbicara, tetapi menunjukkan sikap santun lewat senyum, anggukan, dan menyerahkan barang dengan dua tangan. Penilaian yang tepat adalah...', o: ['Menilai tingkat 1 karena tidak mengucapkan terima kasih', 'Tidak menilai sikap santunnya', 'Mengakui perilaku nonverbal tersebut dan menyesuaikan indikator dengan kemampuan komunikasinya', 'Menyuruh siswa berbicara dulu agar bisa dinilai'], a: 2, e: 'Tujuan sikapnya sama (santun), tetapi bentuk perilakunya disesuaikan dengan kemampuan komunikasi siswa.' },
+    { q: 'Prinsip penilaian sikap bagi siswa berkebutuhan khusus yang paling tepat adalah...', o: ['membandingkan dengan teman sekelas', 'menilai perkembangan terhadap kondisi awal siswa dengan indikator yang disesuaikan', 'tidak menilai sikap sama sekali', 'memakai rubrik yang sama persis tanpa penyesuaian'], a: 1, e: 'Penilaian inklusif melihat kemajuan siswa itu sendiri dengan indikator yang sesuai, bukan membandingkannya dengan teman.' },
+    { q: 'Seorang siswa berulang kali mengajak teman berkebutuhan khusus bergabung dalam kerja kelompok tanpa diminta guru. Pada sikap inklusif, perilaku ini paling sesuai dengan...', o: ['tingkat 1 (Perlu Bimbingan)', 'tingkat 2 (Mulai Terlihat)', 'tingkat 3 atau 4, tergantung seberapa konsisten di berbagai situasi', 'tidak bisa dinilai'], a: 2, e: 'Mengajak tanpa diminta dan berulang menunjukkan tingkat 3 (Berkembang) hingga 4 (Membudaya) bila konsisten di banyak situasi.' }
+  ];
+  var INK = [
+    { n: 'Hambatan komunikasi dan bicara', t: 'Indikator santun yang bergantung pada ucapan (salam, terima kasih lisan) sulit tampak.', p: 'Nilai ekspresi dan isyarat (senyum, anggukan, menyerahkan barang). Izinkan alat bantu komunikasi dan ganti indikator lisan dengan perilaku nonverbal.', c: 'Mengangguk dan tersenyum saat dibantu teman, lalu menyerahkan kembali penggaris dengan dua tangan.' },
+    { n: 'Hambatan perhatian dan pengendalian diri', t: 'Disiplin dan tanggung jawab sulit konsisten dalam waktu yang lama.', p: 'Amati dalam durasi pendek dan berulang, pakai pengingat visual, tetapkan target bertahap, dan hargai kemajuan kecil.', c: 'Menyelesaikan satu tugas piket selama lima menit dengan kartu pengingat, tanpa diingatkan lisan.' },
+    { n: 'Hambatan gerak', t: 'Indikator yang bergantung pada gerak, seperti piket atau merapikan, tidak sesuai kemampuan.', p: 'Ganti bentuk tanggung jawab sesuai kemampuan, misalnya mengatur daftar piket atau membagikan kartu, dan nilai usaha serta niatnya.', c: 'Memeriksa daftar piket dan mengingatkan teman dengan sopan.' },
+    { n: 'Hambatan penglihatan atau pendengaran', t: 'Isyarat sosial yang berupa pandangan atau suara sulit ditangkap.', p: 'Sediakan isyarat yang sesuai (sentuhan, gambar, isyarat tangan), amati respons lewat media yang sama, dan bekerja sama dengan guru pendamping khusus.', c: 'Menyapa teman dengan menyentuh bahunya setelah mengenali suaranya.' },
+    { n: 'Hambatan belajar dan pemahaman', t: 'Aturan yang abstrak sulit dipahami sehingga perilakunya tampak tidak sesuai.', p: 'Pakai bahasa dan contoh yang konkret, ulang aturan dengan gambar, nilai pada situasi nyata, dan naikkan target bertahap.', c: 'Mengantre di kantin setelah melihat kartu gambar antrean, tanpa ditarik guru.' }
+  ];
+
+  var S = { sid: 0, tab: 'belajar', ind: 'jujur', lvl: null, ink: 0, quiz: { mulai: false, i: 0, ans: [], nama: '' } };
+
+  function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function byId(id) { return IND.filter(function (i) { return i.id === id; })[0]; }
+  function avg(list) {
+    if (!list.length) return null;
+    var last = list.slice(-3), s = 0; last.forEach(function (e) { s += e.l; });
+    return s / last.length;
+  }
+  function predikat(a) { return a === null ? null : a >= 3.5 ? LV[3] : a >= 2.5 ? LV[2] : a >= 1.5 ? LV[1] : LV[0]; }
+  function lencana(list) { return list.filter(function (e) { return e.l >= 3; }).length >= 3; }
+  function dots(n, k, max) { var h = '<span class="dots" style="--k:var(' + k + ')" aria-hidden="true">'; for (var i = 0; i < max; i++) h += '<span class="dot' + (i < n ? ' on' : '') + '"></span>'; return h + '</span>'; }
+
+  function renderWho() {
+    document.getElementById('who').innerHTML =
+      '<button class="chip" data-step="-1" aria-label="Siswa sebelumnya">‹</button>' +
+      '<label class="label" for="sel-siswa">Siswa</label>' +
+      '<select id="sel-siswa">' + SISWA.map(function (n, i) { return '<option value="' + i + '"' + (i === S.sid ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>' +
+      '<button class="chip" data-step="1" aria-label="Siswa berikutnya">›</button>' +
+      '<span class="hint">' + (S.sid + 1) + ' dari ' + SISWA.length + '</span>';
+  }
+  function renderTabs() {
+    ['belajar', 'inklusi', 'jurnal', 'profil', 'kelas', 'rubrik'].forEach(function (t) { document.getElementById('tab-' + t).setAttribute('aria-selected', String(S.tab === t)); });
+  }
+
+  function viewJurnal() {
+    var d = D[S.sid], cur = byId(S.ind), list = d[cur.id];
+    var cards = IND.map(function (i) {
+      var l = d[i.id], p = predikat(avg(l));
+      return '<button class="case" style="--k:var(' + i.k + ')" data-ind="' + i.id + '" aria-pressed="' + (i.id === S.ind) + '">' +
+        '<span class="row"><span class="mono' + (lencana(l) ? ' open' : '') + '">' + i.s + '</span><b>' + i.n + '</b></span>' +
+        dots(p ? p.n : 0, i.k, 4) + '<small>' + (p ? p.t + ' · ' + l.length + ' catatan' : 'Belum diamati') + '</small></button>';
+    }).join('');
+
+    var seg = LV.map(function (v) {
+      return '<button class="lvl" data-lvl="' + v.n + '" aria-pressed="' + (S.lvl === v.n) + '"><b>' + v.n + ' · ' + v.t + '</b><span class="hint">' + esc(RUB[cur.id][v.n - 1]) + '</span></button>';
+    }).join('');
+    var quick = cur.q.map(function (q, i) { return '<button class="q" data-quick="' + i + '">' + esc(q) + '</button>'; }).join('');
+
+    var entries = list.length ? '<ul class="entries">' + list.map(function (e, i) { return { e: e, i: i }; }).reverse().slice(0, 6).map(function (o) {
+      return '<li class="entry" style="--k:var(' + cur.k + ')"><span class="when">' + esc(o.e.t) + '</span><span class="txt">' + esc(o.e.x) + '</span>' +
+        '<span class="sub">' + dots(o.e.l, cur.k, 4) + LV[o.e.l - 1].t + (o.e.adj ? ' · Penyesuaian' : '') + ' <button class="link" data-del="' + o.i + '" aria-label="Hapus catatan ' + esc(o.e.t) + '">Hapus</button></span></li>';
+    }).join('') + '</ul>' : '<p class="hint">Belum ada catatan. Catat pengamatan pertama di atas.</p>';
+
+    var unlock = lencana(list) ? '<p class="unlock">Lencana ' + esc(cur.n) + ' terbuka untuk ' + esc(SISWA[S.sid]) + ': sudah ada tiga catatan dengan level Berkembang atau lebih.</p>' : '';
+
+    return '<div style="display:flex;flex-direction:column;gap:16px">' +
+      '<div class="cases">' + cards + '</div>' +
+      '<section class="panel" style="--k:var(' + cur.k + ')">' +
+        '<div><p class="eyebrow">Kasus ' + esc(cur.n) + '</p><h2 style="margin-top:6px">Mengamati ' + esc(SISWA[S.sid]) + '</h2></div>' +
+        '<p class="mission">' + esc(cur.misi) + '</p>' + unlock +
+        '<div class="block"><label class="adj"><input type="checkbox" id="f-adj"' + (ADJ[S.sid] ? ' checked' : '') + '> Siswa ini memakai penyesuaian penilaian (ABK)</label>' +
+          '<p class="hint" id="adj-hint"' + (ADJ[S.sid] ? '' : ' hidden') + '>Nilai perkembangan terhadap kondisi awal siswa, bukan perbandingan dengan teman. Contoh penyesuaian ada di tab Inklusi (ABK). Penanda ini hanya tersimpan di halaman ini.</p>' +
+          '<h3>Tingkat sikap yang terlihat</h3><div class="seg" role="group" aria-label="Tingkat sikap">' + seg + '</div>' +
+          '<h3 style="margin-top:6px">Catatan perilaku</h3>' +
+          '<div class="quick" aria-label="Contoh catatan cepat">' + quick + '</div>' +
+          '<label class="hint" for="f-teks">Tulis apa yang kamu lihat, atau ketuk contoh di atas lalu sesuaikan.</label>' +
+          '<textarea id="f-teks" placeholder="Contoh: saat jam istirahat, ..."></textarea>' +
+          '<button class="btn" id="simpan" data-act="simpan" disabled>Simpan catatan</button></div>' +
+        '<div class="block" style="--k:var(' + cur.k + ')"><h3>Riwayat catatan</h3>' + entries + '</div>' +
+      '</section></div>';
+  }
+
+  function radar(si) {
+    var cx = 170, cy = 150, R = 100, n = IND.length;
+    function pt(i, f) { var a = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + Math.cos(a) * R * f, cy + Math.sin(a) * R * f]; }
+    function fmt(p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }
+    function poly(f) { return IND.map(function (_, i) { return fmt(pt(i, f)); }).join(' '); }
+    var rings = [0.25, 0.5, 0.75, 1].map(function (f) { return '<polygon points="' + poly(f) + '" fill="none" stroke="var(--line)" stroke-width="1.5"/>'; }).join('');
+    var axes = IND.map(function (_, i) { var p = pt(i, 1); return '<line x1="' + cx + '" y1="' + cy + '" x2="' + p[0].toFixed(1) + '" y2="' + p[1].toFixed(1) + '" stroke="var(--line)" stroke-width="1.5"/>'; }).join('');
+    function f(x) { var a = avg(D[si][x.id]); return a === null ? 0.03 : a / 4; }
+    var vals = IND.map(function (x, i) { return fmt(pt(i, f(x))); }).join(' ');
+    var marks = IND.map(function (x, i) { var p = pt(i, f(x)); return '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="5" fill="var(' + x.k + ')" stroke="var(--surface)" stroke-width="2"/>'; }).join('');
+    var labels = IND.map(function (x, i) {
+      var p = pt(i, 1.28), anchor = p[0] < cx - 8 ? 'end' : (p[0] > cx + 8 ? 'start' : 'middle');
+      var dy = p[1] > cy + 10 ? 12 : (p[1] < cy - 10 ? -2 : 4), a = avg(D[si][x.id]);
+      return '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] + dy).toFixed(1) + '" text-anchor="' + anchor + '">' + esc(x.n) + ' (' + (a === null ? '–' : a.toFixed(1)) + ')</text>';
+    }).join('');
+    return '<svg class="radar" viewBox="0 0 340 300" role="img" aria-label="Grafik radar sikap ' + esc(SISWA[si]) + ', skala 1 sampai 4">' + rings + axes +
+      '<polygon points="' + vals + '" fill="var(--accent)" fill-opacity=".22" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>' + marks + labels + '</svg>';
+  }
+
+  function daftar(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' dan ' + a[a.length - 1]; }
+  function raporText(si) {
+    var nama = SISWA[si], g = { 3: [], 2: [], 1: [], 0: [], x: [] };
+    IND.forEach(function (i) { var p = predikat(avg(D[si][i.id])); (p ? g[p.n - 1] : g.x).push(i.n.toLowerCase()); });
+    var out = [];
+    if (g[3].length) out.push(nama + ' sudah membudayakan sikap ' + daftar(g[3]) + ' dalam kegiatan sehari-hari di sekolah.');
+    if (g[2].length) out.push('Sikap ' + daftar(g[2]) + ' berkembang dengan baik dan perlu terus dipertahankan.');
+    if (g[1].length) out.push('Sikap ' + daftar(g[1]) + ' mulai terlihat dan masih perlu pembiasaan.');
+    if (g[0].length) out.push('Sikap ' + daftar(g[0]) + ' masih memerlukan bimbingan dan pendampingan guru.');
+    if (g.x.length) out.push('[Belum diamati: ' + daftar(g.x) + '. Lengkapi catatan sebelum rapor dicetak.]');
+    return out;
+  }
+
+  function unduh(nama, isi, tipe) {
+    try {
+      var b = new Blob([isi], { type: tipe }), a = document.createElement('a');
+      a.href = URL.createObjectURL(b); a.download = nama; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1500);
+      return true;
+    } catch (e) { return false; }
+  }
+  function hariIni() { return new Date().toISOString().slice(0, 10); }
+  function slug(t) { return t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+  function csvSel(v) { return '"' + String(v).replace(/"/g, '""') + '"'; }
+  function csvKelas() {
+    var rows = ['sep=;', ['Siswa', 'Sikap', 'Tanggal', 'Tingkat', 'Predikat', 'Catatan guru', 'Penyesuaian'].map(csvSel).join(';')];
+    SISWA.forEach(function (nm, si) {
+      IND.forEach(function (i) {
+        var l = D[si][i.id];
+        if (!l.length) { rows.push([nm, i.n, '', '', 'Belum diamati', '', ''].map(csvSel).join(';')); return; }
+        l.forEach(function (e) { rows.push([nm, i.n, e.t, e.l, LV[e.l - 1].t, e.x, e.adj ? 'Ya' : ''].map(csvSel).join(';')); });
+      });
+    });
+    return '\ufeff' + rows.join('\r\n');
+  }
+  function raporSemua() {
+    return 'DESKRIPSI SIKAP SISWA (draf)\r\nDibuat ' + hariIni() + '\r\n\r\n' + SISWA.map(function (nm, si) {
+      return nm.toUpperCase() + '\r\n' + raporText(si).join(' ');
+    }).join('\r\n\r\n');
+  }
+  function infoUnduh(ok) {
+    var el = document.getElementById('unduh-info') || document.getElementById('salin-info');
+    if (el) el.textContent = ok ? 'File diunduh. Cek folder Download.' : 'Unduhan gagal. Buka halaman ini langsung di browser lalu coba lagi.';
+  }
+
+  function viewRubrik() {
+    var cards = IND.map(function (i) {
+      return '<section class="card rubcard" style="--k:var(' + i.k + ')"><div class="row-actions"><span class="mono">' + i.s + '</span><h3>' + esc(i.n) + '</h3></div>' +
+        '<ol class="rublist">' + LV.map(function (v, n) {
+          return '<li><b>' + v.n + ' · ' + v.t + '</b><span>' + esc(RUB[i.id][n]) + '</span></li>';
+        }).join('') + '</ol></section>';
+    }).join('');
+    return '<div style="display:flex;flex-direction:column;gap:16px">' +
+      '<div><p class="eyebrow">Bank rubrik</p><h2 style="margin-top:6px">Rubrik sikap siap pakai</h2></div>' +
+      '<p class="hint">Deskriptor ini contoh awal agar guru tidak menyusun rubrik dari nol. Sesuaikan dengan kebutuhan kelas dan pedoman sekolah. Saat mencatat di Jurnal Observasi, deskriptor tiap tingkat tampil di tombol tingkat.</p>' +
+      '<div class="rubs">' + cards + '</div>' +
+      '<div class="row-actions"><button class="btn" data-act="unduh-rubrik">Unduh rubrik (CSV)</button><span class="hint" id="unduh-info" role="status"></span></div></div>';
+  }
+
+  function viewProfil() {
+    var si = S.sid, rp = raporText(si);
+    var badges = IND.map(function (i) {
+      var on = lencana(D[si][i.id]);
+      return '<span class="badge' + (on ? ' on' : '') + '" style="--k:var(' + i.k + ')"><span class="mono' + (on ? ' open' : '') + '" style="width:28px;height:28px;font-size:.85rem">' + i.s + '</span>' + esc(i.n) + (on ? '' : ' · terkunci') + '</span>';
+    }).join('');
+    var total = 0; IND.forEach(function (i) { total += D[si][i.id].length; });
+    return '<div class="profile">' +
+      '<section class="card"><div><p class="eyebrow">Profil siswa</p><h2 style="margin-top:6px">' + esc(SISWA[si]) + '</h2></div>' + radar(si) +
+        '<p class="hint">Skala 1 sampai 4, dihitung dari rata-rata tiga catatan terakhir. Total ' + total + ' catatan guru.</p></section>' +
+      '<div style="display:flex;flex-direction:column;gap:18px;min-width:0">' +
+        '<section class="card"><h3>Lencana kasus</h3><div class="badges">' + badges + '</div><p class="hint">Terbuka setelah tiga catatan dengan level Berkembang atau lebih.</p></section>' +
+        '<section class="card"><h3>Draf deskripsi rapor</h3><div class="rapor">' + rp.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + '</div>' +
+          '<div class="row-actions"><button class="btn" data-act="salin">Salin deskripsi</button><button class="btn" data-act="unduh-rapor">Unduh .txt</button><span class="hint" id="salin-info" role="status"></span></div>' +
+          '<p class="hint">Draf dibuat dari catatan guru. Sunting dulu sebelum dipakai di rapor.</p></section>' +
+      '</div></div>';
+  }
+
+  function viewKelas() {
+    var seen = 0, rows = SISWA.map(function (nm, si) {
+      return '<tr><td><button class="link name" data-open="' + si + '">' + esc(nm) + '</button></td>' + IND.map(function (i) {
+        var l = D[si][i.id], p = predikat(avg(l));
+        if (p) seen++;
+        return '<td>' + (p ? '<div class="cell">' + dots(p.n, i.k, 4) + '<small>' + p.t + '</small></div>' : '<span class="empty">Belum diamati</span>') + '</td>';
+      }).join('') + '</tr>';
+    }).join('');
+    var max = SISWA.length * IND.length;
+    return '<div style="display:flex;flex-direction:column;gap:16px">' +
+      '<div><p class="eyebrow">Rekap kelas</p><h2 style="margin-top:6px">Perkembangan sikap kelas</h2></div>' +
+      '<div class="tablebox"><table><thead><tr><th>Siswa</th>' + IND.map(function (i) { return '<th>' + esc(i.n) + '</th>'; }).join('') + '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<div><div class="bar" aria-hidden="true"><i style="width:' + Math.round(seen / max * 100) + '%"></i></div><p class="hint" style="margin-top:6px">' + seen + ' dari ' + max + ' sikap sudah diamati. Sel bertanda “Belum diamati” menunjukkan siswa yang perlu diperhatikan pekan ini.</p></div>' +
+      '<div class="row-actions"><button class="btn" data-act="unduh-csv">Unduh rekap catatan (CSV)</button><button class="btn" data-act="unduh-semua">Unduh rapor semua siswa (.txt)</button><span class="hint" id="unduh-info" role="status"></span></div>' +
+      '<p class="hint">CSV bisa dibuka di Excel atau Google Sheets. Ketuk nama siswa untuk membuka profil dan draf deskripsi rapornya.</p></div>';
+  }
+
+  function hasilKuis() {
+    var Q = S.quiz, skor = 0;
+    QZ.forEach(function (q, i) { if (Q.ans[i] === q.a) skor++; });
+    var pct = Math.round(skor / QZ.length * 100);
+    var kat = pct >= 80 ? 'Paham' : pct >= 60 ? 'Cukup paham' : 'Perlu belajar lagi';
+    var pesan = pct >= 80 ? 'Pemahamanmu sudah baik. Lanjutkan dengan berlatih mencatat di Jurnal Observasi.' : pct >= 60 ? 'Pemahamanmu cukup. Pelajari soal yang masih keliru di bawah, lalu coba lagi.' : 'Pelajari materi dan tab Inklusi (ABK), lalu ulangi kuisnya.';
+    return { skor: skor, pct: pct, kat: kat, pesan: pesan };
+  }
+  function hasilTeks() {
+    var h = hasilKuis(), Q = S.quiz;
+    var out = ['HASIL UJI PEMAHAMAN PENILAIAN SIKAP', 'Detektif Karakter', 'Tanggal: ' + hariIni(), 'Nama: ' + (Q.nama || '-'), '', 'Skor: ' + h.skor + ' dari ' + QZ.length + ' (' + h.pct + '%)', 'Kategori: ' + h.kat, '', 'Pembahasan:'];
+    QZ.forEach(function (q, i) {
+      var ok = Q.ans[i] === q.a;
+      out.push((i + 1) + '. ' + (ok ? 'Benar' : 'Salah') + ' - ' + q.q);
+      if (!ok) out.push('   Jawabanmu: ' + q.o[Q.ans[i]]);
+      out.push('   Jawaban benar: ' + q.o[q.a]);
+      out.push('   ' + q.e);
+    });
+    return out.join('\r\n');
+  }
+
+  function viewHasil() {
+    var h = hasilKuis(), Q = S.quiz;
+    var rev = QZ.map(function (q, i) {
+      var ok = Q.ans[i] === q.a;
+      return '<li><b>' + (ok ? '✓' : '✗') + ' ' + (i + 1) + '. ' + esc(q.q) + '</b>' +
+        (ok ? '' : '<span class="hint">Jawabanmu: ' + esc(q.o[Q.ans[i]]) + '</span><span class="hint">Jawaban benar: ' + esc(q.o[q.a]) + '</span>') +
+        '<span class="hint">' + esc(q.e) + '</span></li>';
+    }).join('');
+    return '<div style="display:flex;flex-direction:column;gap:16px">' +
+      '<div><p class="eyebrow">Hasil uji pemahaman' + (Q.nama ? ' · ' + esc(Q.nama) : '') + '</p><h2 style="margin-top:6px">' + esc(h.kat) + '</h2></div>' +
+      '<section class="card"><p class="bigscore">' + h.pct + '%</p><div class="bar" aria-hidden="true"><i style="width:' + h.pct + '%"></i></div>' +
+      '<p>' + h.skor + ' dari ' + QZ.length + ' soal benar. ' + esc(h.pesan) + '</p>' +
+      '<div class="row-actions"><button class="btn" data-act="kuis-ulang">Ulangi kuis</button><button class="btn" data-act="kuis-unduh">Unduh hasil (.txt)</button><span class="hint" id="unduh-info" role="status"></span></div></section>' +
+      '<section class="card"><h3>Pembahasan</h3><ul class="review">' + rev + '</ul></section></div>';
+  }
+
+  function viewBelajar() {
+    var Q = S.quiz, n = QZ.length;
+    var head = '<div><p class="eyebrow">Belajar dan kuis</p><h2 style="margin-top:6px">Pahami penilaian sikap, lalu uji pemahamanmu</h2></div>';
+    if (!Q.mulai) {
+      var mat = MATERI.map(function (m) { return '<section class="card"><h3>' + esc(m[0]) + '</h3><p>' + esc(m[1]) + '</p></section>'; }).join('');
+      return '<div style="display:flex;flex-direction:column;gap:16px">' + head +
+        '<p class="hint">Untuk calon guru SD dan guru. Baca materi singkat, kerjakan ' + n + ' soal, lalu lihat persentase pemahamanmu.</p>' +
+        '<div class="rubs">' + mat + '</div>' +
+        '<section class="card"><h3>Mulai kuis</h3><label class="hint" for="f-nama">Nama (boleh dikosongkan)</label><input type="text" id="f-nama" value="' + esc(Q.nama) + '" placeholder="Nama peserta"><button class="btn" data-act="kuis-mulai">Mulai kuis (' + n + ' soal)</button></section></div>';
+    }
+    if (Q.i >= n) return viewHasil();
+    var q = QZ[Q.i], pick = Q.ans[Q.i], done = pick !== undefined;
+    var opts = q.o.map(function (t, i) {
+      var cls = 'opt' + (done ? (i === q.a ? ' good' : (i === pick ? ' bad' : ' dim')) : '');
+      return '<button class="' + cls + '" data-opt="' + i + '"' + (done ? ' disabled' : '') + '>' + 'ABCD'.charAt(i) + '. ' + esc(t) + '</button>';
+    }).join('');
+    var fb = done ? '<div class="fb ' + (pick === q.a ? 'good' : 'bad') + '" role="status"><b>' + (pick === q.a ? 'Benar.' : 'Belum tepat.') + '</b> ' + esc(q.e) + '</div><button class="btn" data-act="kuis-lanjut">' + (Q.i === n - 1 ? 'Lihat hasil' : 'Soal berikutnya') + '</button>' : '';
+    return '<div style="display:flex;flex-direction:column;gap:16px">' + head +
+      '<section class="panel"><p class="eyebrow">Soal ' + (Q.i + 1) + ' dari ' + n + '</p>' +
+      '<div class="bar" aria-hidden="true"><i style="width:' + Math.round((Q.i + (done ? 1 : 0)) / n * 100) + '%"></i></div>' +
+      '<h3 style="font-size:1.15rem">' + esc(q.q) + '</h3><div class="opts" role="group" aria-label="Pilihan jawaban">' + opts + '</div>' + fb + '</section></div>';
+  }
+
+  function viewInklusi() {
+    var cur = INK[S.ink];
+    var chips = INK.map(function (x, i) { return '<button class="chip" data-ink="' + i + '" aria-pressed="' + (i === S.ink) + '">' + esc(x.n) + '</button>'; }).join('');
+    var sisi1 = ['Tujuan sikap tetap sama, bentuk perilakunya boleh berbeda.', 'Bandingkan dengan perkembangan siswa itu sendiri, bukan dengan teman.', 'Libatkan guru pendamping khusus, orang tua, dan siswa.', 'Jaga privasi: hindari label dan diagnosis di catatan dan rapor.'];
+    var rub = LV.map(function (v, n) { return '<li><b>' + v.n + ' · ' + v.t + '</b><span>' + esc(RUB.inklusif[n]) + '</span></li>'; }).join('');
+    return '<div style="display:flex;flex-direction:column;gap:16px">' +
+      '<div><p class="eyebrow">Inklusi (ABK)</p><h2 style="margin-top:6px">Penilaian sikap yang inklusif</h2></div>' +
+      '<span class="pill">Draf konsep untuk dibahas dan divalidasi</span>' +
+      '<p class="hint">Konsep ini punya dua sisi: menilai sikap siswa berkebutuhan khusus secara adil, dan menilai sikap inklusif seluruh siswa terhadap teman yang berbeda.</p>' +
+      '<div class="profile">' +
+        '<section class="card"><p class="eyebrow">Sisi 1</p><h3>Menilai siswa ABK secara adil</h3><ul class="plain">' + sisi1.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></section>' +
+        '<section class="card rubcard" style="--k:var(--c6)"><p class="eyebrow">Sisi 2</p><h3>Menilai sikap inklusif siswa</h3><ol class="rublist">' + rub + '</ol><p class="hint">Tersedia sebagai sikap keenam (Inklusif) di Jurnal Observasi.</p></section>' +
+      '</div>' +
+      '<section class="card"><h3>Contoh penyesuaian menurut hambatan</h3><div class="chips" role="group" aria-label="Pilih contoh hambatan">' + chips + '</div>' +
+        '<div class="kv"><div><b>Tantangan penilaian</b><span>' + esc(cur.t) + '</span></div><div><b>Penyesuaian</b><span>' + esc(cur.p) + '</span></div><div><b>Contoh catatan</b><span>' + esc(cur.c) + '</span></div></div></section>' +
+      '<p class="hint">Contoh ini bersifat umum. Validasi dengan guru pendamping khusus dan literatur pendidikan inklusif. Jangan menetapkan hambatan siswa hanya dari pengamatan guru kelas.</p></div>';
+  }
+
+  function render() {
+    renderWho(); renderTabs();
+    document.getElementById('who').hidden = ['belajar', 'inklusi', 'rubrik'].indexOf(S.tab) >= 0;
+    var v = document.getElementById('view');
+    v.setAttribute('role', 'tabpanel'); v.setAttribute('aria-labelledby', 'tab-' + S.tab);
+    v.innerHTML = S.tab === 'belajar' ? viewBelajar() : S.tab === 'inklusi' ? viewInklusi() : S.tab === 'jurnal' ? viewJurnal() : S.tab === 'profil' ? viewProfil() : S.tab === 'kelas' ? viewKelas() : viewRubrik();
+  }
+  function check() {
+    var ta = document.getElementById('f-teks'), b = document.getElementById('simpan');
+    if (ta && b) b.disabled = !(ta.value.trim() && S.lvl);
+  }
+
+  document.addEventListener('click', function (ev) {
+    var t = ev.target.closest('button'); if (!t) return;
+    if (t.dataset.ink !== undefined) { S.ink = +t.dataset.ink; render(); return; }
+    if (t.dataset.opt !== undefined) { if (S.quiz.ans[S.quiz.i] === undefined) { S.quiz.ans[S.quiz.i] = +t.dataset.opt; render(); } return; }
+    if (t.dataset.act === 'kuis-mulai') { var inp = document.getElementById('f-nama'); S.quiz.nama = inp ? inp.value.trim() : ''; S.quiz.mulai = true; S.quiz.i = 0; S.quiz.ans = []; render(); return; }
+    if (t.dataset.act === 'kuis-lanjut') { S.quiz.i++; render(); try { window.scrollTo(0, 0); } catch (e) {} return; }
+    if (t.dataset.act === 'kuis-ulang') { S.quiz.mulai = false; S.quiz.i = 0; S.quiz.ans = []; render(); try { window.scrollTo(0, 0); } catch (e) {} return; }
+    if (t.dataset.act === 'kuis-unduh') { infoUnduh(unduh('hasil-kuis-penilaian-sikap.txt', hasilTeks(), 'text/plain;charset=utf-8')); return; }
+    if (t.dataset.step) { S.sid = (S.sid + +t.dataset.step + SISWA.length) % SISWA.length; S.lvl = null; render(); return; }
+    if (t.dataset.sid !== undefined) { S.sid = +t.dataset.sid; S.lvl = null; render(); return; }
+    if (t.dataset.tab) { S.tab = t.dataset.tab; S.lvl = null; render(); return; }
+    if (t.dataset.ind) { S.ind = t.dataset.ind; S.lvl = null; render(); return; }
+    if (t.dataset.open !== undefined) { S.sid = +t.dataset.open; S.tab = 'profil'; render(); return; }
+    if (t.dataset.lvl) {
+      S.lvl = +t.dataset.lvl;
+      document.querySelectorAll('.lvl').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.lvl === S.lvl)); });
+      check(); return;
+    }
+    if (t.dataset.quick !== undefined) {
+      var ta = document.getElementById('f-teks'), q = byId(S.ind).q[+t.dataset.quick];
+      ta.value = ta.value.trim() ? ta.value.trim() + ' ' + q + '.' : q + '.'; ta.focus(); check(); return;
+    }
+    if (t.dataset.del !== undefined) { D[S.sid][S.ind].splice(+t.dataset.del, 1); render(); return; }
+    if (t.dataset.act === 'simpan') {
+      var x = document.getElementById('f-teks').value.trim();
+      if (!x || !S.lvl) return;
+      D[S.sid][S.ind].push({ t: tgl(0), l: S.lvl, x: x, adj: ADJ[S.sid] }); S.lvl = null; render(); return;
+    }
+    if (t.dataset.act === 'unduh-rapor') {
+      infoUnduh(unduh('rapor-sikap-' + slug(SISWA[S.sid]) + '.txt', SISWA[S.sid].toUpperCase() + '\r\n' + raporText(S.sid).join(' '), 'text/plain;charset=utf-8')); return;
+    }
+    if (t.dataset.act === 'unduh-rubrik') {
+      var rr = ['sep=;', ['Sikap', 'Tingkat', 'Sebutan', 'Deskriptor'].map(csvSel).join(';')];
+      IND.forEach(function (i) { LV.forEach(function (v, n) { rr.push([i.n, v.n, v.t, RUB[i.id][n]].map(csvSel).join(';')); }); });
+      infoUnduh(unduh('bank-rubrik-sikap.csv', '\ufeff' + rr.join('\r\n'), 'text/csv;charset=utf-8')); return;
+    }
+    if (t.dataset.act === 'unduh-csv') { infoUnduh(unduh('rekap-sikap-' + hariIni() + '.csv', csvKelas(), 'text/csv;charset=utf-8')); return; }
+    if (t.dataset.act === 'unduh-semua') { infoUnduh(unduh('rapor-sikap-semua-' + hariIni() + '.txt', raporSemua(), 'text/plain;charset=utf-8')); return; }
+    if (t.dataset.act === 'salin') {
+      var text = raporText(S.sid).join(' '), info = document.getElementById('salin-info');
+      function ok() { if (info) info.textContent = 'Tersalin.'; }
+      function fail() {
+        var r = document.createRange(); r.selectNodeContents(document.querySelector('.rapor'));
+        var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+        if (info) info.textContent = 'Teks sudah terpilih, salin dengan tahan lama lalu pilih Salin.';
+      }
+      try { navigator.clipboard.writeText(text).then(ok, fail); } catch (e) { fail(); }
+    }
+  });
+  document.addEventListener('input', function (ev) { if (ev.target.id === 'f-teks') check(); });
+  document.addEventListener('change', function (ev) {
+    if (ev.target.id === 'sel-siswa') { S.sid = +ev.target.value; S.lvl = null; render(); }
+    if (ev.target.id === 'f-adj') { ADJ[S.sid] = ev.target.checked; var hh = document.getElementById('adj-hint'); if (hh) hh.hidden = !ev.target.checked; }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

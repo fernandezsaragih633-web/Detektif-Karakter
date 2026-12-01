@@ -179,7 +179,7 @@ input[type=text] { width: 100%; font: inherit; color: var(--ink); background: va
         <small>Ruang belajar dan praktik penilaian sikap inklusif untuk calon guru SD</small>
       </div>
     </div>
-    <p class="demo-note">Data hanya tersimpan di halaman ini dan akan kembali ke awal saat dibuka ulang.</p>
+    <p class="demo-note">Data tersimpan otomatis di browser ini (LocalStorage). Gunakan browser dan perangkat yang sama.</p>
   </header>
 
   <div class="who" id="who" role="group" aria-label="Pilih siswa"></div>
@@ -261,6 +261,42 @@ input[type=text] { width: 100%; font: inherit; color: var(--ink); background: va
   ];
 
   var S = { sid: 0, tab: 'belajar', ind: 'jujur', lvl: null, ink: 0, quiz: { mulai: false, i: 0, ans: [], nama: '' } };
+  var STORAGE_KEY = 'detektif-karakter-v1';
+
+  // Pulihkan data tersimpan saat halaman dibuka kembali.
+  function loadState() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      var saved = JSON.parse(raw);
+      if (saved && Array.isArray(saved.data) && saved.data.length === SISWA.length) {
+        D = saved.data.map(function (student) {
+          var clean = {};
+          IND.forEach(function (item) {
+            clean[item.id] = student && Array.isArray(student[item.id]) ? student[item.id].filter(function (e) {
+              return e && typeof e.x === 'string' && Number(e.l) >= 1 && Number(e.l) <= 4;
+            }) : [];
+          });
+          return clean;
+        });
+      }
+      if (Array.isArray(saved.adjustments) && saved.adjustments.length === SISWA.length) ADJ = saved.adjustments.map(Boolean);
+      if (saved.ui && typeof saved.ui === 'object') {
+        if (Number.isInteger(saved.ui.sid) && saved.ui.sid >= 0 && saved.ui.sid < SISWA.length) S.sid = saved.ui.sid;
+        if (['belajar','inklusi','jurnal','profil','kelas','rubrik'].indexOf(saved.ui.tab) >= 0) S.tab = saved.ui.tab;
+        if (IND.some(function (i) { return i.id === saved.ui.ind; })) S.ind = saved.ui.ind;
+        if (saved.ui.quiz && typeof saved.ui.quiz === 'object') S.quiz = saved.ui.quiz;
+      }
+    } catch (e) { console.warn('Data LocalStorage tidak dapat dibaca:', e); }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ data: D, adjustments: ADJ, ui: { sid: S.sid, tab: S.tab, ind: S.ind, quiz: S.quiz } }));
+    } catch (e) { console.warn('Data gagal disimpan ke LocalStorage:', e); }
+  }
+
+  loadState();
 
   function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function byId(id) { return IND.filter(function (i) { return i.id === id; })[0]; }
@@ -515,6 +551,7 @@ input[type=text] { width: 100%; font: inherit; color: var(--ink); background: va
   }
 
   function render() {
+    saveState();
     renderWho(); renderTabs();
     document.getElementById('who').hidden = ['belajar', 'inklusi', 'rubrik'].indexOf(S.tab) >= 0;
     var v = document.getElementById('view');
@@ -578,7 +615,7 @@ input[type=text] { width: 100%; font: inherit; color: var(--ink); background: va
   document.addEventListener('input', function (ev) { if (ev.target.id === 'f-teks') check(); });
   document.addEventListener('change', function (ev) {
     if (ev.target.id === 'sel-siswa') { S.sid = +ev.target.value; S.lvl = null; render(); }
-    if (ev.target.id === 'f-adj') { ADJ[S.sid] = ev.target.checked; var hh = document.getElementById('adj-hint'); if (hh) hh.hidden = !ev.target.checked; }
+    if (ev.target.id === 'f-adj') { ADJ[S.sid] = ev.target.checked; saveState(); var hh = document.getElementById('adj-hint'); if (hh) hh.hidden = !ev.target.checked; }
   });
 
   render();
